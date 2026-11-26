@@ -10,7 +10,7 @@ import { cutoffMatrix } from './timeline.js';
 import { buddyDialogText, buddyModel, buddyText, renderBuddy, suggestBuddies } from './buddy.js';
 import {
   briefCSV, briefDocument, briefMarkdown, briefPayload, decodeScenarioHash,
-  encodeScenarioHash, verifyBriefDocument,
+  encodeScenarioHash, scenarioFormValues, verifyBriefDocument,
 } from './brief.js';
 import { runSelfTests } from './selftest.js';
 
@@ -131,10 +131,11 @@ function populateOrigins() {
 
 function syncFormToPreset() {
   const preset = state.preset;
-  els.rain.value = preset.rain.join(' ');
-  els.cn.value = String(preset.cn);
-  els.impervious.value = '';
-  els.blockage.value = String(preset.blockage);
+  const values = scenarioFormValues(preset, null);
+  els.rain.value = values.rain;
+  els.cn.value = values.cn;
+  els.impervious.value = values.impervious;
+  els.blockage.value = values.blockage;
   els.editError.hidden = true;
 }
 
@@ -864,12 +865,11 @@ function applyBookmark(decoded) {
   state.preset = PRESETS.find(p => p.id === decoded.preset) ?? state.preset;
   populateOrigins();
   state.edits = decoded.edits;
-  if (decoded.edits) {
-    els.rain.value = decoded.edits.rain.join(' ');
-    els.cn.value = String(decoded.edits.cn);
-    els.impervious.value = decoded.edits.impervious === null ? '' : String(decoded.edits.impervious);
-    els.blockage.value = String(decoded.edits.blockage);
-  }
+  const values = scenarioFormValues(state.preset, decoded.edits);
+  els.rain.value = values.rain;
+  els.cn.value = values.cn;
+  els.impervious.value = values.impervious;
+  els.blockage.value = values.blockage;
   state.mitigations = { ...decoded.mitigations };
   els.pavement.checked = decoded.mitigations.pavement;
   els.clear.checked = decoded.mitigations.clear;

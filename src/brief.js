@@ -128,6 +128,20 @@ export function briefMarkdown(payload) {
   return lines.join('\n');
 }
 
+// Form values for a scenario state. A default-edit bookmark still belongs to
+// its own preset, not to whichever preset happened to load first.
+export function scenarioFormValues(preset, edits) {
+  const source = edits ?? {
+    rain: preset.rain, cn: preset.cn, impervious: null, blockage: preset.blockage,
+  };
+  return {
+    rain: source.rain.join(' '),
+    cn: String(source.cn),
+    impervious: source.impervious === null ? '' : String(source.impervious),
+    blockage: String(source.blockage),
+  };
+}
+
 // URL-hash bookmarking: the whole scenario state rides in the fragment so a
 // shared link replays it. Canonical JSON inside base64url keeps it stable.
 function bytesToBase64Url(bytes) {

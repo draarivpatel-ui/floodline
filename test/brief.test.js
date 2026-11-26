@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import {
   briefCSV, briefDocument, briefMarkdown, briefPayload, decodeScenarioHash,
-  encodeScenarioHash, signBrief, verifyBriefDocument,
+  encodeScenarioHash, scenarioFormValues, signBrief, verifyBriefDocument,
 } from '../src/brief.js';
 import { canonicalJSON, csvCell } from '../src/exports.js';
 import { INTERVENTIONS, compareTier } from '../src/mitigation.js';
@@ -236,6 +236,22 @@ for (const preset of PRESETS) {
     assert.deepEqual(restored.mitigations, { pavement: false, clear: false, bridge: false });
   });
 }
+
+test('default-edit bookmark form values come from the bookmark preset', () => {
+  for (const preset of PRESETS) {
+    assert.deepEqual(scenarioFormValues(preset, null), {
+      rain: preset.rain.join(' '),
+      cn: String(preset.cn),
+      impervious: '',
+      blockage: String(preset.blockage),
+    });
+  }
+  const preset = PRESETS.find(p => p.id === 'coastal');
+  assert.notEqual(scenarioFormValues(preset, null).rain, PRESETS.find(p => p.id === 'bayou').rain.join(' '));
+  assert.deepEqual(scenarioFormValues(preset, stateTemplate.edits), {
+    rain: stateTemplate.edits.rain.join(' '), cn: String(stateTemplate.edits.cn), impervious: '', blockage: String(stateTemplate.edits.blockage),
+  });
+});
 
 test('the full scenario state round-trips byte for byte', () => {
   const restored = decodeScenarioHash(encodeScenarioHash(stateTemplate), PRESETS);
