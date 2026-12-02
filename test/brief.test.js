@@ -207,7 +207,40 @@ test('brief markdown shows the table, cutoffs, digest, and disclosures', () => {
   assert.ok(md.includes(payload.notice));
   assert.ok(md.includes(payload.disclosure));
   assert.ok(md.includes('50-yr'));
-  for (const row of payload.cutoffTimeline) assert.ok(md.includes(row.label));
+  assert.ok(md.includes('Cypress School: first failed departure minute 81, last safe departure minute 360'));
+  assert.doesNotMatch(md, /minute undefined/);
+  for (const row of payload.cutoffTimeline) {
+    const first = row.firstCutMin === null ? 'never cut' : `minute ${row.firstCutMin}`;
+    const last = row.lastSafeMin === null ? 'no safe minute' : `minute ${row.lastSafeMin}`;
+    assert.ok(
+      md.includes(`${row.label}: first failed departure ${first}, last safe departure ${last}`),
+      `${row.label} cutoff values missing`,
+    );
+  }
+});
+
+test('brief markdown renders null cutoff edges without inventing minutes', () => {
+  const comparison = {
+    threshold: 0.3,
+    rows: [{
+      intervention: null, costM: 0, sim: { peakStage: 1 }, stageDrop: 0,
+      passableKm: 1, passableDelta: 0, stranded: [], strandedCount: 0,
+      strandedReduction: 0, householdsAvoided: 0, perMillion: null,
+      earliest: 8, extension: null, cutoffs: new Map(),
+    }],
+  };
+  const matrix = { rows: [
+    { origin: 'open', label: 'Open Zone', households: 1, firstCut: null, lastSafe: 5, reopened: false, hourly: [true] },
+    { origin: 'closed', label: 'Closed Zone', households: 1, firstCut: 7, lastSafe: null, reopened: false, hourly: [false] },
+  ] };
+  const payload = briefPayload({
+    model: { preset: { id: 'x' }, mitigations: {} },
+    tierLabel: 'custom', scale: 1, comparison, matrix, budgetM: 0,
+  });
+  const md = briefMarkdown(payload);
+  assert.ok(md.includes('Open Zone: first failed departure never cut, last safe departure minute 5'));
+  assert.ok(md.includes('Closed Zone: first failed departure minute 7, last safe departure no safe minute'));
+  assert.doesNotMatch(md, /minute undefined/);
 });
 
 const b64url = text => '#flood=' + Buffer.from(text, 'utf8').toString('base64url');

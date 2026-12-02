@@ -120,8 +120,8 @@ export function briefMarkdown(payload) {
   }
   lines.push('', 'Departure cutoffs by zone:');
   for (const row of payload.cutoffTimeline) {
-    const first = row.firstCut === null ? 'never cut' : `minute ${row.firstCut}`;
-    const last = row.lastSafe === null ? 'no safe minute' : `minute ${row.lastSafe}`;
+    const first = row.firstCutMin === null ? 'never cut' : `minute ${row.firstCutMin}`;
+    const last = row.lastSafeMin === null ? 'no safe minute' : `minute ${row.lastSafeMin}`;
     lines.push(`- ${row.label}: first failed departure ${first}, last safe departure ${last}${row.reopened ? ', reopens later' : ''}.`);
   }
   lines.push('', payload.disclosure, '', `SHA-256 ${sha256}`, '', payload.notice, '');

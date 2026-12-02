@@ -1,15 +1,53 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { existsSync, readdirSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { createServer } from 'node:http';
+import { homedir, tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const url = new URL(process.argv[2] || 'http://127.0.0.1:4173/floodline/');
 assert.equal(url.hostname, '127.0.0.1', 'Only test the local release.');
 const profile = await mkdtemp(join(tmpdir(), 'floodline-chrome-'));
-const chrome = spawn(process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
+const root = fileURLToPath(new URL('../', import.meta.url));
+
+function playwrightChrome() {
+  const suffixes = [
+    'chrome-headless-shell-mac-arm64/chrome-headless-shell',
+    'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+    'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
+    'chrome-headless-shell-linux64/chrome-headless-shell',
+    'chrome-linux/chrome',
+    'chrome-linux64/chrome',
+  ];
+  for (const base of [join(homedir(), 'Library/Caches/ms-playwright'), join(homedir(), '.cache/ms-playwright')]) {
+    if (!existsSync(base)) continue;
+    for (const entry of readdirSync(base).filter(name => name.startsWith('chromium')).sort().reverse()) {
+      for (const suffix of suffixes) {
+        const candidate = join(base, entry, suffix);
+        if (existsSync(candidate)) return candidate;
+      }
+    }
+  }
+  return null;
+}
+
+const chromeBinary = [
+  process.env.CHROME_BIN,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/snap/bin/chromium',
+  '/opt/google/chrome/chrome',
+  playwrightChrome(),
+].filter(Boolean).find(candidate => existsSync(candidate));
+assert.ok(chromeBinary, 'Chrome or Chromium binary not found; set CHROME_BIN');
+const chrome = spawn(chromeBinary, [
   '--headless=new', '--mute-audio', '--disable-extensions', '--disable-background-networking', '--no-first-run',
   '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
 ], { stdio: 'ignore' });
@@ -122,7 +160,93 @@ try {
     await send('Emulation.setEmulatedMedia', { media: 'screen' });
   }
 
+  async function startUpgradeServer() {
+    const currentWorker = await readFile(join(root, 'sw.js'), 'utf8');
+    assert.match(currentWorker, /v9/, 'the current worker fixture check expects v9');
+    const previousWorker = currentWorker.replace('v9', 'v8');
+    assert.notEqual(previousWorker, currentWorker);
+    let workerBody = previousWorker;
+    const types = new Map([
+      ['.html', 'text/html; charset=utf-8'], ['.css', 'text/css; charset=utf-8'],
+      ['.js', 'text/javascript; charset=utf-8'], ['.svg', 'image/svg+xml'], ['.png', 'image/png'],
+    ]);
+    const server = createServer(async (req, res) => {
+      const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://local').pathname);
+      if (!pathname.startsWith('/floodline/')) {
+        res.writeHead(404); res.end(); return;
+      }
+      if (pathname === '/floodline/upgrade-fixture.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end('<!doctype html><title>worker upgrade fixture</title>');
+        return;
+      }
+      if (pathname === '/floodline/sw.js') {
+        res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end(workerBody);
+        return;
+      }
+      let rel = pathname.slice('/floodline/'.length);
+      if (rel === '') rel = 'index.html';
+      const clean = normalize(rel).replace(/^([/\\])+/, '');
+      if (clean.startsWith('..') || clean.includes('\0')) {
+        res.writeHead(404); res.end(); return;
+      }
+      try {
+        const body = await readFile(join(root, clean));
+        res.writeHead(200, {
+          'Content-Type': types.get(extname(clean)) ?? 'application/octet-stream',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(body);
+      } catch {
+        res.writeHead(404); res.end();
+      }
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    return {
+      server,
+      origin: `http://127.0.0.1:${server.address().port}`,
+      useCurrentWorker() { workerBody = currentWorker; },
+    };
+  }
+
+  async function checkWorkerUpgrade() {
+    const upgrade = await startUpgradeServer();
+    try {
+      const fixtureUrl = `${upgrade.origin}/floodline/upgrade-fixture.html`;
+      await send('Page.navigate', { url: fixtureUrl });
+      await until('worker upgrade fixture page', () => evaluate(`location.href === ${JSON.stringify(fixtureUrl)}`).catch(() => false));
+      assert.equal(await evaluate(`navigator.serviceWorker.register('./sw.js').then(() => true)`), true);
+      await until('v8 worker controls the fixture', () => evaluate('Boolean(navigator.serviceWorker.controller)'), 8000);
+      const scopePath = '/floodline/';
+      const oldCache = `floodline-shell:${scopePath}:v8`;
+      const currentCache = `floodline-shell:${scopePath}:v9`;
+      await until('v8 shell cache is installed', () => evaluate(
+        `caches.keys().then(keys => keys.includes(${JSON.stringify(oldCache)}))`));
+      upgrade.useCurrentWorker();
+      await evaluate(`navigator.serviceWorker.getRegistration().then(registration => registration.update())`);
+      await until('v9 worker replaces the v8 shell cache', () => evaluate(
+        `caches.keys().then(keys => keys.includes(${JSON.stringify(currentCache)}) && !keys.includes(${JSON.stringify(oldCache)}))`), 8000);
+
+      await send('Page.navigate', { url: `${upgrade.origin}/floodline/` });
+      await ready();
+      await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+      await reload();
+      assert.equal(await evaluate('navigator.onLine'), false);
+      assert.match(await text('#route-status'), /Cypress|minute|unreachable/i);
+      await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+      const upgradeExceptions = events.filter(e => e.method === 'Runtime.exceptionThrown' ||
+        (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error') ||
+        (e.method === 'Log.entryAdded' && e.params.entry.level === 'error' && e.params.entry.source !== 'network'));
+      assert.deepEqual(upgradeExceptions, []);
+      events.length = 0;
+    } finally {
+      await new Promise(resolve => upgrade.server.close(resolve));
+    }
+  }
+
   await Promise.all(['Runtime', 'Page', 'Log', 'Network'].map(domain => send(`${domain}.enable`)));
+  await checkWorkerUpgrade();
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await navigate();
   assert.equal(await evaluate(`document.querySelector('link[rel="canonical"]')?.href`), 'https://aariv.me/floodline/');
@@ -245,6 +369,8 @@ try {
   assert.match(JSON.parse(briefJson).sha256, /^[a-f0-9]{64}$/);
   assert.match(briefCsv, /^"storm_tier"/);
   assert.match(briefMd, /SHA-256 [a-f0-9]{64}/);
+  assert.match(briefMd, /Cypress School: first failed departure minute 81, last safe departure minute 360/);
+  assert.doesNotMatch(briefMd, /minute undefined/);
 
   await setValue('#verify-input', briefJson, 'input');
   await click('#verify-btn');
@@ -368,7 +494,7 @@ try {
   assert.deepEqual(exceptions, []);
   assert.deepEqual(badResponses, []);
   assert.deepEqual(outgoing, []);
-  console.log('1440x900 and 390x844 pass; playback and rerouting, mitigation, storm tiers, budget cap, keyboard cutoff strips, localized plain-text cards, self-tests, signed briefs, tamper check, bookmark replay, exports, both one-page cards, zero app errors, no external requests, and offline reload verified.');
+  console.log('1440x900 and 390x844 pass; v8 to v9 worker upgrade and offline reload, playback and rerouting, mitigation, storm tiers, budget cap, keyboard cutoff strips, localized plain-text cards, self-tests, signed briefs, tamper check, bookmark replay, exports, both one-page cards, zero app errors, no external requests, and offline reload verified.');
 } finally {
   socket?.close();
   chrome.kill('SIGTERM');
