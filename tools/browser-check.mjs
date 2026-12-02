@@ -255,7 +255,7 @@ try {
   assert.equal(await evaluate(`document.querySelectorAll('table caption.sr-only').length`), 3);
   assert.ok(await evaluate(`document.querySelectorAll('table tbody th[scope="row"]').length >= 3`));
   assert.equal(await evaluate(`Number(document.querySelector('#minute').value)`), 75);
-  assert.equal(await evaluate('document.documentElement.scrollWidth'), 1440);
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true);
   assert.equal(await evaluate(`document.querySelectorAll('.table-wrap[tabindex="0"][role="region"][aria-label]').length`), 3);
   const initial = await text('#route-status');
   assert.doesNotMatch(initial, /unreachable/i);
