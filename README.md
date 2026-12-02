@@ -10,7 +10,7 @@ Everything on screen is a teaching artifact: the basin, the places, the roads, t
 the tiers, the household counts, and the intervention costs are invented, and the app
 issues no forecasts, warnings, or evacuation orders.
 
-**Live demo:** [https://aariv.me/floodline/](https://aariv.me/floodline/)
+**Live demo:** [https://aariv.xyz/floodline/](https://aariv.xyz/floodline/)
 
 ## Run
 
