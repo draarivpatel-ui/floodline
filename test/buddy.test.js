@@ -244,7 +244,7 @@ class UIElement extends El {
   select() { this.selected = true; }
 }
 
-function loadWorkbench() {
+function loadWorkbench(timers) {
   const elements = new Map();
   const document = {
     createElement: tag => new UIElement(document, tag),
@@ -283,9 +283,37 @@ function loadWorkbench() {
     renderCutoffChart() {}, renderHydrograph() {}, renderMap() {}, runSelfTests() { return []; },
     document, window, navigator, clearInterval() {},
   };
+  if (timers) context.setTimeout = (callback, delay) => timers.push({ callback, delay });
   runInNewContext(source + '\nglobalThis.workbenchState = state;', context, { filename: 'src/app.js' });
   return { state: context.workbenchState, get, calls, navigator, textBlock };
 }
+
+test('the judge demo completes and replays with text-only model proof', async () => {
+  const timers = [];
+  const ui = loadWorkbench(timers);
+  const proof = ui.get('judge-proof');
+  Object.defineProperty(proof, 'innerHTML', { set() { assert.fail('proof must use textContent'); } });
+  for (let run = 1; run <= 2; run += 1) {
+    await ui.get('judge-demo').emit('click');
+    assert.equal(ui.state.demoRun, run);
+    assert.equal(ui.state.demoRunning, true);
+    assert.equal(ui.get('judge-demo').disabled, true);
+    const scheduled = timers.length;
+    await ui.get('judge-demo').emit('click');
+    assert.equal(timers.length, scheduled);
+    assert.equal(timers.at(-1).delay, 30000);
+    for (const timer of timers.splice(0).sort((a, b) => a.delay - b.delay)) timer.callback();
+    assert.equal(ui.state.demoRunning, false);
+    assert.equal(ui.get('judge-demo').disabled, false);
+    assert.equal(ui.get('judge-demo').textContent, 'Run 30s Judge Demo');
+    assert.equal(proof.children.length, 2);
+    assert.equal(proof.children[0].textContent, 'Judge demo verdict');
+    assert.equal(proof.children[1].tagName, 'ul');
+    assert.ok(proof.querySelectorAll('li').length >= 3);
+    assert.ok(proof.querySelectorAll('li').every(item => item.textContent.length > 0 && item.children.length === 0));
+    assert.equal(ui.get('announcer').textContent, 'Judge demo complete.');
+  }
+});
 
 function assertVisibleTimes(ui) {
   const rows = ui.get('buddy-table').querySelectorAll('tbody')[0].children;

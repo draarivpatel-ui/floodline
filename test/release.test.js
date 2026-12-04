@@ -40,7 +40,7 @@ test('every src module is served by the dev server allowlist', () => {
 });
 
 test('the service worker version advanced with the new shell', () => {
-  assert.match(sw, /const VERSION = `\$\{PREFIX\}v10`;/, 'expected the v10 cache version');
+  assert.match(sw, /const VERSION = `\$\{PREFIX\}v11`;/, 'expected the v11 cache version');
 });
 
 test('every element id app.js looks up exists in index.html', () => {

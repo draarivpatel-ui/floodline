@@ -689,5 +689,6 @@ input[type="range"] { min-height: 1.5rem; }
   .check { min-height: 44px; align-items: center; }
   .tier-row .btn { flex: 1 1 calc(50% - 8px); }
   .judge-strip { flex-direction: column; }
+  .judge-proof { flex-basis: auto; }
   .judge-run { width: 100%; }
 }
