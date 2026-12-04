@@ -76,6 +76,7 @@ test('citable metadata includes canonical, OpenGraph and educational JSON-LD', (
   assert.ok(index.includes('<link rel="canonical" href="https://aariv.xyz/floodline/">'));
   assert.ok(index.includes('property="og:url" content="https://aariv.xyz/floodline/"'));
   assert.ok(index.includes('property="og:image" content="https://aariv.xyz/floodline/og-image.png"'));
+  assert.ok(index.includes('name="twitter:image" content="https://aariv.xyz/floodline/og-image.png"'));
   assert.ok(index.includes('name="twitter:card" content="summary_large_image"'));
   assert.ok(index.includes('<meta name="robots" content="noindex, nofollow">'));
   const ld = index.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
