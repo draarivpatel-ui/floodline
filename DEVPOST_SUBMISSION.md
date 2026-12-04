@@ -43,8 +43,11 @@ basin. You pick one of three invented places (Bayou School District, Coastal Del
 Impervious Urban Core), a starting point, and a travel mode, then run the storm clock from
 minute 0 to 360.
 
-The page opens on the problem, with its two questions printed above the workbench. The
-workbench has seven parts.
+The page opens on the problem, with its two questions printed above the workbench. A
+Run 30s Judge Demo button sits beside that problem statement. In half a minute it scrubs
+the active basin through its decision point, departure deadline, peak, reopening and
+drained tail, then fills a live proof card with values recomputed by the hydrology,
+routing, cutoff and mitigation engines. The workbench has seven parts.
 
 - A hydrograph built from rainfall pulses, TR-55 curve-number runoff, and a triangular
   unit-volume kernel.

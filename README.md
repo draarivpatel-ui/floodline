@@ -16,6 +16,10 @@ Service, citing the Centers for Disease Control and Prevention, reports that ove
 all flood-related drownings occur when a vehicle is driven into hazardous flood water
 (<https://www.weather.gov/safety/flood-turn-around-dont-drown>).
 
+The first screen also carries a Run 30s Judge Demo control. It uses the active basin and
+advances the real hydrology, routing, cutoff and mitigation engines through a decision
+point, deadline, peak, reopening and comparator proof, with every number recomputed live.
+
 **Live demo:** [https://aariv.xyz/floodline/](https://aariv.xyz/floodline/)
 
 **Devpost write-up:** [`DEVPOST_SUBMISSION.md`](DEVPOST_SUBMISSION.md)

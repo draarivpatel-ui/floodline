@@ -24,6 +24,7 @@ const els = {
   cardPaper: $('card-paper'), cardPrint: $('card-print'), cardClose: $('card-close'),
   cardCopy: $('card-copy'), cardText: $('card-text'), cardStatus: $('card-status'), cardSummary: $('card-text-summary'), cardTitle: $('card-dialog-title'), cardLanguageLabel: $('card-language-label'),
   stageNow: $('stage-now'), routeStatus: $('route-status'),
+  judgeDemo: $('judge-demo'), judgeProof: $('judge-proof'),
   map: $('map'), hydro: $('hydrograph'), hydroStats: $('hydro-stats'), metrics: $('metrics'),
   form: $('edit-form'), rain: $('custom-rain'), cn: $('cn'), impervious: $('impervious'),
   blockage: $('blockage'), editError: $('edit-error'),
@@ -70,6 +71,8 @@ const state = {
   matrix: null,
   cutoffRun: null,
   buddies: {},
+  demoRunning: false,
+  demoRun: 0,
 };
 
 function addEl(parent, tag, className, text) {
@@ -94,6 +97,127 @@ function announce(message, target = els.announcer) {
   } else {
     target.textContent = message;
   }
+}
+
+function renderJudgeProof(status, facts = []) {
+  els.judgeProof.textContent = '';
+  addEl(els.judgeProof, 'p', 'judge-proof-status', status);
+  if (!facts.length) return;
+  const list = addEl(els.judgeProof, 'ul', 'judge-proof-facts');
+  for (const fact of facts) addEl(list, 'li', null, fact);
+}
+
+function proofMinute(value) {
+  if (value === null || value === undefined) return 'not reached';
+  if (value === Infinity) return 'never';
+  if (value === -Infinity) return 'closed at start';
+  return value.toFixed(1);
+}
+
+function proofTripText(view) {
+  if (!view.dry) return 'no dry modeled route';
+  if (view.tripDry === true) {
+    return `verified dry modeled trip, ${Math.round(view.dry.distance)} m in ${view.travelMinutes.toFixed(1)} min`;
+  }
+  if (view.tripDry === false) return 'dry at this snapshot but flooded during travel';
+  return 'dry at this snapshot but unverified past the modeled runoff tail';
+}
+
+function judgeMinuteFacts(minute, label) {
+  const view = state.view;
+  const facts = [
+    `${label}: storm minute ${minute}, stage ${view.stage.toFixed(2)} m, discharge ${view.discharge.toFixed(2)} m³/s.`,
+    `${labelOf(state.origin)}: ${proofTripText(view)}.`,
+  ];
+  if (view.dry) {
+    facts.push(`Route clearance: ${(view.clearance * 100).toFixed(0)} cm.`);
+    facts.push(view.departureCutoff === null
+      ? 'Departure cutoff: no modeled closure from this minute.'
+      : `Departure cutoff: storm minute ${proofMinute(view.departureCutoff)}.`);
+  }
+  if (view.naiveMax !== null) {
+    facts.push(`Worst shortcut water: ${(view.naiveMax * 100).toFixed(0)} cm.`);
+  }
+  return facts;
+}
+
+function firstReopenMinute(row) {
+  if (!row || row.firstCut === null) return null;
+  for (let minute = row.firstCut + 1; minute < row.feasible.length; minute += 1) {
+    if (row.feasible[minute]) return minute;
+  }
+  return null;
+}
+
+function buildJudgeDemoPlan() {
+  const demoMinute = Math.min(360, Math.max(0, Math.round(state.preset.demoMinute ?? state.minute)));
+  const opening = inspectScenario(state.model, demoMinute, state.origin, state.mode);
+  const deadlineMinute = opening.departureCutoff === null
+    ? demoMinute
+    : Math.min(360, Math.max(0, Math.round(opening.departureCutoff)));
+  const peakMinute = Math.min(360, Math.max(0, Math.round(state.model.active.peakMinute)));
+  const row = cutoffMatrix(state.preset.graph, state.model.active, [state.origin], state.mode,
+    { raise: state.model.raise }).rows[0];
+  const reopenMinute = firstReopenMinute(row);
+  return {
+    opening,
+    row,
+    events: [
+      { minute: demoMinute, title: 'Decision point', label: 'Decision point' },
+      { minute: deadlineMinute, title: 'Departure deadline', label: 'Departure deadline' },
+      { minute: peakMinute, title: 'Peak stress', label: 'Peak stress' },
+      {
+        minute: reopenMinute ?? 360,
+        title: reopenMinute === null ? 'Late window check' : 'Reopened street',
+        label: reopenMinute === null ? 'Late window check' : 'Reopened street',
+      },
+      { minute: 360, title: 'Drained runoff tail', label: 'Drained runoff tail' },
+    ],
+  };
+}
+
+function comparatorProofFacts() {
+  const cmp = state.comparison;
+  if (!cmp) return ['Comparator output is not ready yet.'];
+  const sim = state.model.active;
+  const totalKm = (state.preset.graph.edges.reduce((sum, edge) => sum + edge.m, 0) / 1000).toFixed(2);
+  const facts = [
+    `${state.tierSpec.label} comparator baseline: ${cmp.base.stranded.length} of ${cmp.origins.length} zones stranded, ${cmp.base.passableKm.toFixed(2)} of ${totalKm} km passable at peak.`,
+    `Hydrology volume check: ${sim.discharged.toFixed(1)} of ${sim.volume.toFixed(1)} m³ runoff discharged, residual ${sim.residual.toPrecision(2)} m³.`,
+  ];
+  const best = bestInBudget(cmp, state.budgetM);
+  facts.push(best
+    ? `Best in current budget: ${best.intervention.label}, stranded-zone reduction ${best.strandedReduction}, passable-road gain ${best.passableDelta.toFixed(2)} km, cost $${best.costM.toFixed(1)}M.`
+    : `No intervention fits the current $${state.budgetM.toFixed(1)}M budget cap.`);
+  return facts;
+}
+
+function finalJudgeFacts(plan) {
+  const sim = state.model.active;
+  const cutoff = plan.opening.departureCutoff === null
+    ? 'no modeled closure from the decision minute'
+    : `departure cutoff minute ${proofMinute(plan.opening.departureCutoff)}`;
+  const firstCut = plan.row.firstCut === null ? 'never cut' : `minute ${plan.row.firstCut}`;
+  const lastSafe = plan.row.lastSafe === null ? 'no safe minute' : `minute ${plan.row.lastSafe}`;
+  const facts = [
+    `${labelOf(state.origin)} verdict: ${proofTripText(plan.opening)}; ${cutoff}.`,
+    `${plan.row.label}: first failed departure ${firstCut}, last safe departure ${lastSafe}.`,
+    `Peak engine output: ${sim.peakStage.toFixed(2)} m stage and ${sim.peakQ.toFixed(2)} m³/s discharge at storm minute ${sim.peakMinute}.`,
+  ];
+  const best = state.comparison ? bestInBudget(state.comparison, state.budgetM) : null;
+  facts.push(best
+    ? `Mitigation verdict: ${best.intervention.label} is the strongest affordable option in the current comparator.`
+    : 'Mitigation verdict: no intervention is affordable inside the current budget cap.');
+  return facts;
+}
+
+function renderJudgeReady() {
+  if (state.demoRunning || !state.model) return;
+  const sim = state.model.active;
+  renderJudgeProof('Ready for the 30 second judge demo.', [
+    `${state.preset.label} live model: peak stage ${sim.peakStage.toFixed(2)} m at storm minute ${sim.peakMinute}.`,
+    'The button scrubs the active scenario and recomputes every value on this card.',
+  ]);
 }
 
 function download(name, text, type) {
@@ -320,6 +444,7 @@ function computeAnalysis() {
   renderComparator();
   renderCutoff();
   renderBuddyPanel();
+  renderJudgeReady();
 }
 
 function computeCutoffMatrix() {
@@ -619,6 +744,50 @@ els.peak.addEventListener('click', () => {
   setMinute(Math.min(360, state.model.active.peakMinute));
 });
 els.play.addEventListener('click', () => setPlaying(!state.playing));
+
+function scheduleJudgeStep(run, delay, fn) {
+  const step = () => {
+    if (run === state.demoRun) fn();
+  };
+  if (typeof setTimeout === 'function') setTimeout(step, delay);
+  else step();
+}
+
+function finishJudgeDemo(run) {
+  if (run !== state.demoRun) return;
+  state.demoRunning = false;
+  els.judgeDemo.disabled = false;
+  els.judgeDemo.textContent = 'Run 30s Judge Demo';
+}
+
+function runJudgeDemo() {
+  if (state.demoRunning) return;
+  flushIntensity();
+  setPlaying(false);
+  state.demoRun += 1;
+  const run = state.demoRun;
+  state.demoRunning = true;
+  els.judgeDemo.disabled = true;
+  els.judgeDemo.textContent = 'Judge demo running';
+  const plan = buildJudgeDemoPlan();
+  plan.events.forEach((event, index) => {
+    scheduleJudgeStep(run, index * 5000, () => {
+      setMinute(event.minute);
+      renderJudgeProof(event.title, judgeMinuteFacts(event.minute, event.label));
+    });
+  });
+  scheduleJudgeStep(run, 25000, () => {
+    renderJudgeProof('Mitigation and volume proof', comparatorProofFacts());
+  });
+  scheduleJudgeStep(run, 30000, () => {
+    renderJudgeProof('Judge demo verdict', finalJudgeFacts(plan));
+    finishJudgeDemo(run);
+    announce('Judge demo complete.');
+  });
+  announce('Judge demo started. The storm timeline will advance for 30 seconds.');
+}
+
+els.judgeDemo.addEventListener('click', runJudgeDemo);
 
 els.form.addEventListener('submit', event => {
   event.preventDefault();
