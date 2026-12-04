@@ -85,6 +85,35 @@ body {
 }
 .mast-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
+/* Problem statement: the two questions and one sourced statistic, set between the masthead
+   rule and the safety notice so the wordmark keeps the masthead to itself. On a wide page the
+   question and the statistic share one row; they stack when the row runs out of room. */
+.hook {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 28px;
+  margin: 12px 0 0;
+}
+.hook-title {
+  margin: 0;
+  font: 700 18px/1.25 var(--ui);
+  letter-spacing: 0;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.hook-lede {
+  flex: 1 1 22rem;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.hook-lede a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control-line); text-underline-offset: 2px; }
+.hook + .notice { margin-top: 8px; }
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -568,7 +597,7 @@ input[type="range"] { min-height: 1.5rem; }
   /* Workbench print: model output without controls that cannot act on paper. */
   .wrap { max-width: none; padding: 0; }
   .mast { padding: 0 0 8pt; border-bottom: 1pt solid #888; }
-  .mast-actions, .notice, .rail, .legend, .timeline, .export-row, .btn, button,
+  .mast-actions, .hook, .notice, .rail, .legend, .timeline, .export-row, .btn, button,
   .skip, .method-panel summary { display: none !important; }
   .layout { display: block; }
   .plate, .tier-row, .slider-row, label[for="bookmark-url"], label[for="verify-input"] { display: none !important; }
@@ -614,6 +643,7 @@ input[type="range"] { min-height: 1.5rem; }
   .wrap { padding: 0 14px; }
   .mast-inner { padding: 14px; }
   .wordmark { font-size: 26px; }
+  .hook-title { font-size: 16px; }
   .mast-actions { width: 100%; }
   .mast-actions .btn { flex: 1 1 auto; text-align: center; }
   .cols { grid-template-columns: 1fr; }

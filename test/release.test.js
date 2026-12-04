@@ -11,6 +11,7 @@ const read = rel => readFileSync(join(root, rel), 'utf8');
 const sw = read('sw.js');
 const serve = read('tools/serve.mjs');
 const index = read('index.html');
+const css = read('styles.css');
 const app = read('src/app.js');
 
 const shellBlock = sw.match(/const SHELL = \[([\s\S]*?)\]/)[1];
@@ -39,7 +40,7 @@ test('every src module is served by the dev server allowlist', () => {
 });
 
 test('the service worker version advanced with the new shell', () => {
-  assert.match(sw, /const VERSION = `\$\{PREFIX\}v9`;/, 'expected the v9 cache version');
+  assert.match(sw, /const VERSION = `\$\{PREFIX\}v10`;/, 'expected the v10 cache version');
 });
 
 test('every element id app.js looks up exists in index.html', () => {
@@ -58,10 +59,23 @@ test('the page never references an external origin for a loadable resource', () 
   assert.deepEqual(externals, []);
 });
 
+test('the problem statement sits outside the masthead and above the workbench', () => {
+  const masthead = index.match(/<header class="mast">([\s\S]*?)<\/header>/)?.[1] ?? '';
+  assert.match(masthead, /<h1 class="wordmark">FloodLine<\/h1>/);
+  assert.doesNotMatch(masthead, /<h2\b/, 'the wordmark stands alone: no second heading inside the masthead');
+  const hook = index.indexOf('<section class="hook"');
+  assert.ok(hook > index.indexOf('</header>'), 'the problem statement follows the masthead');
+  assert.ok(hook < index.indexOf('<main id="workbench"'), 'the problem statement precedes the workbench');
+  assert.match(index, /<h2 class="hook-title" id="hook-title">When is it too late to leave, and which way stays dry\?<\/h2>/);
+  assert.match(index, /Over half of flood-related drownings occur when a vehicle is driven into hazardous flood water/);
+  assert.match(css, /\.hook \{[^}]*flex-wrap: wrap/);
+  assert.match(css, /\.mast-actions, \.hook, \.notice/);
+});
+
 test('citable metadata includes canonical, OpenGraph and educational JSON-LD', () => {
-  assert.ok(index.includes('<link rel="canonical" href="https://aariv.me/floodline/">'));
-  assert.ok(index.includes('property="og:url" content="https://aariv.me/floodline/"'));
-  assert.ok(index.includes('property="og:image" content="https://aariv.me/floodline/og-image.png"'));
+  assert.ok(index.includes('<link rel="canonical" href="https://aariv.xyz/floodline/">'));
+  assert.ok(index.includes('property="og:url" content="https://aariv.xyz/floodline/"'));
+  assert.ok(index.includes('property="og:image" content="https://aariv.xyz/floodline/og-image.png"'));
   assert.ok(index.includes('name="twitter:card" content="summary_large_image"'));
   assert.ok(index.includes('<meta name="robots" content="noindex, nofollow">'));
   const ld = index.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);

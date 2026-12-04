@@ -162,8 +162,8 @@ try {
 
   async function startUpgradeServer() {
     const currentWorker = await readFile(join(root, 'sw.js'), 'utf8');
-    assert.match(currentWorker, /v9/, 'the current worker fixture check expects v9');
-    const previousWorker = currentWorker.replace('v9', 'v8');
+    assert.match(currentWorker, /v10/, 'the current worker fixture check expects v10');
+    const previousWorker = currentWorker.replace('v10', 'v9');
     assert.notEqual(previousWorker, currentWorker);
     let workerBody = previousWorker;
     const types = new Map([
@@ -217,15 +217,15 @@ try {
       await send('Page.navigate', { url: fixtureUrl });
       await until('worker upgrade fixture page', () => evaluate(`location.href === ${JSON.stringify(fixtureUrl)}`).catch(() => false));
       assert.equal(await evaluate(`navigator.serviceWorker.register('./sw.js').then(() => true)`), true);
-      await until('v8 worker controls the fixture', () => evaluate('Boolean(navigator.serviceWorker.controller)'), 8000);
+      await until('v9 worker controls the fixture', () => evaluate('Boolean(navigator.serviceWorker.controller)'), 8000);
       const scopePath = '/floodline/';
-      const oldCache = `floodline-shell:${scopePath}:v8`;
-      const currentCache = `floodline-shell:${scopePath}:v9`;
-      await until('v8 shell cache is installed', () => evaluate(
+      const oldCache = `floodline-shell:${scopePath}:v9`;
+      const currentCache = `floodline-shell:${scopePath}:v10`;
+      await until('v9 shell cache is installed', () => evaluate(
         `caches.keys().then(keys => keys.includes(${JSON.stringify(oldCache)}))`));
       upgrade.useCurrentWorker();
       await evaluate(`navigator.serviceWorker.getRegistration().then(registration => registration.update())`);
-      await until('v9 worker replaces the v8 shell cache', () => evaluate(
+      await until('v10 worker replaces the v9 shell cache', () => evaluate(
         `caches.keys().then(keys => keys.includes(${JSON.stringify(currentCache)}) && !keys.includes(${JSON.stringify(oldCache)}))`), 8000);
 
       await send('Page.navigate', { url: `${upgrade.origin}/floodline/` });
@@ -249,8 +249,8 @@ try {
   await checkWorkerUpgrade();
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await navigate();
-  assert.equal(await evaluate(`document.querySelector('link[rel="canonical"]')?.href`), 'https://aariv.me/floodline/');
-  assert.equal(await evaluate(`document.querySelector('meta[property="og:image"]')?.content`), 'https://aariv.me/floodline/og-image.png');
+  assert.equal(await evaluate(`document.querySelector('link[rel="canonical"]')?.href`), 'https://aariv.xyz/floodline/');
+  assert.equal(await evaluate(`document.querySelector('meta[property="og:image"]')?.content`), 'https://aariv.xyz/floodline/og-image.png');
   assert.ok(await evaluate(`Boolean(document.querySelector('script[type="application/ld+json"]'))`));
   assert.equal(await evaluate(`document.querySelectorAll('table caption.sr-only').length`), 3);
   assert.ok(await evaluate(`document.querySelectorAll('table tbody th[scope="row"]').length >= 3`));
@@ -259,6 +259,9 @@ try {
   assert.equal(await evaluate(`document.querySelectorAll('.table-wrap[tabindex="0"][role="region"][aria-label]').length`), 3);
   const initial = await text('#route-status');
   assert.doesNotMatch(initial, /unreachable/i);
+  assert.match(await text('.hook-title'), /When is it too late to leave, and which way stays dry\?/);
+  assert.equal(await evaluate(`document.querySelector('.mast').contains(document.querySelector('.hook'))`), false, 'the problem statement must sit outside the masthead');
+  assert.match(await text('#compare-note'), /strands 2 of 3 zones/);
   assert.match(await text('#map'), /Canal Underpass/);
   await evaluate('window.scrollTo(0, 0)');
   await capture('desktop.png');
@@ -494,7 +497,7 @@ try {
   assert.deepEqual(exceptions, []);
   assert.deepEqual(badResponses, []);
   assert.deepEqual(outgoing, []);
-  console.log('1440x900 and 390x844 pass; v8 to v9 worker upgrade and offline reload, playback and rerouting, mitigation, storm tiers, budget cap, keyboard cutoff strips, localized plain-text cards, self-tests, signed briefs, tamper check, bookmark replay, exports, both one-page cards, zero app errors, no external requests, and offline reload verified.');
+  console.log('1440x900 and 390x844 pass; v9 to v10 worker upgrade and offline reload, playback and rerouting, mitigation, storm tiers, budget cap, keyboard cutoff strips, localized plain-text cards, self-tests, signed briefs, tamper check, bookmark replay, exports, both one-page cards, zero app errors, no external requests, and offline reload verified.');
 } finally {
   socket?.close();
   chrome.kill('SIGTERM');

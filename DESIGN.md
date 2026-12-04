@@ -34,13 +34,19 @@ amber *and* dashed, flooded roads orange *and* dashed with a dark halo.
 - Menlo: measured values only (readouts, metric rows, scale bar, card status line).
 
 Labels and legends are small, bold, letterspaced uppercase - the field-sheet annotation
-voice. The H1 stands alone: no kicker, no tagline.
+voice. The H1 stands alone in the masthead: no kicker, no tagline. The problem statement
+is a separate H2 in the UI sans, bold at 18px, beside a muted one- or two-line statistic
+whose source is linked.
 
 ## Layout
 
 - Page column 1196px max (about 42px side margins at a 1280px viewport).
 - Masthead: wordmark left, `Family go-card` button and `Download data` anchor right; one
-  hairline rule under it.
+  hairline rule under it. The H1 keeps the masthead to itself at every width.
+- Problem statement: directly under the masthead rule and above the safety notice, the two
+  questions the exercise rehearses as an H2 with one sourced statistic. On a wide page the
+  question and the statistic share one row; when the row runs out of room the statistic
+  wraps under the question. Print hides it with the notice.
 - A single full-width inline safety notice sits above the workbench.
 - Main grid: 250px control rail left, fluid stage right. The rail is one paper sheet with
   sections separated by hairlines - the Scenario fieldset, then a single
@@ -48,9 +54,10 @@ voice. The H1 stands alone: no kicker, no tagline.
   mitigation checkboxes, shortcuts, and downloads - not a stack of cards. The wrapper is
   open on desktop and closed under 720px so the map stays near the fold.
 - Stage order: map plate, legend, timeline (Back 5 / slider / readout / Fwd 5 / Peak /
-  Play), stage-now line, route verdict, hydrograph panel, run metrics panel. The first
-  desktop viewport holds scenario controls, the notice, the map, the scrubber, and the
-  verdict.
+  Play), stage-now line, route verdict, hydrograph panel, run metrics panel. At 1440x900 the
+  first desktop viewport holds the problem statement, scenario controls, the notice, the
+  map, the scrubber, and the verdict's headline and values; at the 1280x800 reference the
+  verdict headline is the last element in view.
 - The verdict is a state headline (ok / warn / bad color plus words) over an auto-fit
   grid of `data-row` term/measure pairs; the metrics panel uses the same pairing on a
   wider grid.

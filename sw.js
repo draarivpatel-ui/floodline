@@ -1,6 +1,6 @@
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = `floodline-shell:${SCOPE.pathname}:`;
-const VERSION = `${PREFIX}v9`;
+const VERSION = `${PREFIX}v10`;
 const SHELL = [
   'index.html',
   'styles.css',

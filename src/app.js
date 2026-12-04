@@ -460,7 +460,7 @@ function renderComparator() {
     `${state.tierSpec.label} tier (rain scale x${state.tierSpec.scale}) measured at each run's own ` +
     `peak minute under the ${IMPASSABLE_M.toFixed(2)} m vehicle impassability reference: baseline ` +
     `keeps ${cmp.base.passableKm.toFixed(2)} of ${totalKm} km of road passable and strands ` +
-    `${cmp.base.strandedCount} of ${cmp.origins.length} zones. Severity tiers scale the invented ` +
+    `${cmp.base.stranded.length} of ${cmp.origins.length} zones. Severity tiers scale the invented ` +
     `storm, not design return periods; costs, household counts, and unit rates are disclosed ` +
     `planning-model constants, never measurements of a real place.`;
 }

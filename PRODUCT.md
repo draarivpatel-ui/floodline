@@ -23,7 +23,10 @@ storm, read a verdict, and take a card home.
 - **Never enter floodwater.** The standing safety line appears on screen and on the card;
   comparison depths in the UI are teaching references, never "safe to cross" thresholds.
 - **Everything is derived.** Every displayed number, cutoff, and counterfactual comes from
-  the model modules' returned values; the UI hardcodes no results.
+  the model modules' returned values; the UI hardcodes no results. The one number that is
+  not a model result is the flood-fatality statistic in the problem statement above the
+  workbench, which is attributed to its source and linked, never presented as output of
+  the exercise.
 - **Offline and dependency-free.** Plain HTML, CSS, and ES modules; no build step, no
   packages, no network calls for data, no external assets or fonts. A scoped service
   worker precaches the shell.
@@ -47,5 +50,8 @@ storm, read a verdict, and take a card home.
 - Manning's equation in SI form:
   <https://pubs.usgs.gov/of/1988/0707/report.pdf>
 - Flood safety wording ("Never enter floodwater"; the 6/12-inch figures describe danger,
-  not safe crossing depths):
+  not safe crossing depths), and the flood-fatality statistic quoted in the problem
+  statement and the README ("over half of all flood-related drownings occur when a vehicle
+  is driven into hazardous flood water", which the National Weather Service attributes to
+  the Centers for Disease Control and Prevention):
   <https://www.weather.gov/safety/flood-turn-around-dont-drown>

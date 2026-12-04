@@ -8,4 +8,4 @@ Switching to traveling on foot retimes the whole trip, since walking speed is a 
 
 The family go-card condenses the exercise onto one printable page in English or Spanish, safety wording first, including the honest line that directions are withheld when a trip outlasts the run. Downloads write per-minute CSV telemetry, a GeoJSON route snapshot, and an audit JSON with a SHA-256 checksum.
 
-Two hundred eighty-seven tests pass over the runoff model, the routing verdicts, and the bilingual card. FloodLine teaches the two questions that matter, when it is too late to leave and which way stays dry.
+Five hundred two tests pass over the runoff model, the routing verdicts, the cutoff timeline, the mitigation comparator, and the bilingual cards. FloodLine teaches the two questions that matter, when it is too late to leave and which way stays dry.

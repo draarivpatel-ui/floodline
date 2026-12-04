@@ -10,7 +10,15 @@ Everything on screen is a teaching artifact: the basin, the places, the roads, t
 the tiers, the household counts, and the intervention costs are invented, and the app
 issues no forecasts, warnings, or evacuation orders.
 
-**Live demo:** [https://aariv.me/floodline/](https://aariv.me/floodline/)
+It exists so a class or a family can rehearse two questions: when is it too late to leave,
+and which way stays dry? The basin is invented, but the stake is real. The National Weather
+Service, citing the Centers for Disease Control and Prevention, reports that over half of
+all flood-related drownings occur when a vehicle is driven into hazardous flood water
+(<https://www.weather.gov/safety/flood-turn-around-dont-drown>).
+
+**Live demo:** [https://aariv.xyz/floodline/](https://aariv.xyz/floodline/)
+
+**Devpost write-up:** [`DEVPOST_SUBMISSION.md`](DEVPOST_SUBMISSION.md)
 
 ## Run
 
@@ -26,7 +34,8 @@ npm test
 ```
 
 runs the Node test suite (`node --test`). Node 20 or newer is required; there are no
-package dependencies.
+package dependencies. Verified count: 502 tests ran and 502 passed on Node 26.8.1 on
+December 3, 2026.
 
 ## What the model does, in plain terms
 
@@ -117,7 +126,11 @@ package dependencies.
 
 ## Files
 
-- `index.html`, `styles.css`: the single-page workbench and the printable go-card.
+- `index.html`, `styles.css`: the single-page workbench and the printable go-card. The
+  wordmark stands alone in the masthead; a problem statement between the masthead and the
+  safety notice states the two questions the exercise rehearses and one sourced statistic.
+- `DEVPOST_SUBMISSION.md`: the Devpost write-up (inspiration, build notes, challenges,
+  and the numbers a judge can re-check).
 - `src/hydrology.js`, `src/routing.js`, `src/presets.js`: model, routing, and scenario data.
 - `src/mitigation.js`, `src/timeline.js`: the tier/intervention comparator and the
   per-minute departure-feasibility timeline.
